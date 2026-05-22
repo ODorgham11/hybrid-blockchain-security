@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { analyzeSecurityAlert, processClaim, analyzeDailyLogs } from '../../api/backend';
 import { Skull, ShieldAlert, FileWarning, Search, Activity, Cpu } from 'lucide-react';
 
