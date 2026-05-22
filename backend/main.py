@@ -80,7 +80,8 @@ class ClaimRequest(BaseModel):
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_exception_handler(_: Request, exc: RequestValidationError):
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    _ = request
     return JSONResponse(
         status_code=422,
         content={"success": False, "error": "Invalid request payload", "detail": exc.errors()},
@@ -88,7 +89,8 @@ async def validation_exception_handler(_: Request, exc: RequestValidationError):
 
 
 @app.exception_handler(Exception)
-async def generic_exception_handler(_: Request, exc: Exception):
+async def generic_exception_handler(request: Request, exc: Exception):
+    _ = request
     logger.exception("Unhandled API error", exc_info=exc)
     return JSONResponse(status_code=500, content={"success": False, "error": "Internal server error"})
 

@@ -60,10 +60,12 @@ describe("Hybrid Security Architecture & Tokenization", function () {
 
             // Company files a claim requesting 1,000 tokens
             const claimAmount = ethers.parseEther("1000");
-            const breachTime = (await ethers.provider.getBlock("latest")).timestamp;
+            const block = await ethers.provider.getBlock("latest");
+            if (!block) throw new Error("Failed to get latest block");
+            const breachTimestamp = block.timestamp;
 
             // Expect the smart contract to emit a ClaimFiled event
-            await expect(claimsProcessor.connect(company).fileClaim(breachTime, "Ransomware", claimAmount))
+            await expect(claimsProcessor.connect(company).fileClaim(breachTimestamp, "Ransomware", claimAmount))
                 .to.emit(claimsProcessor, "ClaimFiled")
                 .withArgs(0, company.address, claimAmount);
 

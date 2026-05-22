@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import logging
 from pathlib import Path
+from typing import Optional
 import blockchain
 import database
 
@@ -13,7 +14,7 @@ import database
 sequence_lock = asyncio.Lock()
 
 class Notarizer:
-    def __init__(self, queue: asyncio.Queue, audit_log_dir: str | None = None):
+    def __init__(self, queue: asyncio.Queue, audit_log_dir: Optional[str] = None):
         self.queue = queue
         self.audit_log_dir = Path(audit_log_dir) if audit_log_dir else (Path(__file__).resolve().parent / "audit_log")
         self.audit_log_dir.mkdir(parents=True, exist_ok=True)

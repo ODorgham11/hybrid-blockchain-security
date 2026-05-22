@@ -58,6 +58,7 @@ contract ClaimsProcessor is ReentrancyGuard {
 
     /// @notice The designated off-chain Oracle or AI Backend allowed to submit fraud scores.
     address public backendSystem; 
+    uint8 public constant MAX_FRAUD_SCORE = 100;
 
     event ClaimFiled(uint256 indexed claimId, address indexed company, uint256 amount);
     event ClaimProcessed(uint256 indexed claimId, Verdict verdict, uint256 payoutAmount);
@@ -129,7 +130,7 @@ contract ClaimsProcessor is ReentrancyGuard {
     function recordFraudScore(uint256 _claimId, uint8 _fraudScore, bytes32 _reportHash) external onlyBackend {
         require(_claimId < claimCount, "Claim does not exist");
         require(claims[_claimId].verdict == Verdict.PENDING, "Claim already processed");
-        require(_fraudScore <= 100, "Fraud score must be 0-100");
+        require(_fraudScore <= MAX_FRAUD_SCORE, "Fraud score must be 0-100");
         require(_reportHash != bytes32(0), "Fraud report hash required");
 
         claims[_claimId].fraudScore = _fraudScore;
