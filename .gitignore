@@ -25,4 +25,5 @@ FRONTEND_BUILD_PROMPT.md
 
 # Runtime Database
 backend/aegis.db
+backend/audit_log/
 backend/backend/audit_log/

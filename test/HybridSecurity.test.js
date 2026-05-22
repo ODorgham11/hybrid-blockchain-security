@@ -3,7 +3,7 @@ import hardhat from "hardhat";
 const { ethers } = hardhat;
 
 describe("Hybrid Security Architecture & Tokenization", function () {
-    let cyberToken, postureRegistry, policyEngine, claimsProcessor;
+    let cyberToken, postureRegistry, policyEngine, claimsProcessor, auditRegistry;
     let deployer, company, unauthorizedUser;
 
     before(async function () {
@@ -25,12 +25,18 @@ describe("Hybrid Security Architecture & Tokenization", function () {
         policyEngine = await Policy.deploy();
         await policyEngine.waitForDeployment();
 
-        // 4. Deploy Claims Processor
+        // 4. Deploy Audit Registry
+        const Audit = await ethers.getContractFactory("AuditRegistry");
+        auditRegistry = await Audit.deploy();
+        await auditRegistry.waitForDeployment();
+
+        // 5. Deploy Claims Processor
         const Claims = await ethers.getContractFactory("ClaimsProcessor");
         claimsProcessor = await Claims.deploy(
             await postureRegistry.getAddress(),
             await policyEngine.getAddress(),
-            await cyberToken.getAddress()
+            await cyberToken.getAddress(),
+            await auditRegistry.getAddress()
         );
         await claimsProcessor.waitForDeployment();
 
@@ -54,9 +60,10 @@ describe("Hybrid Security Architecture & Tokenization", function () {
 
             // Company files a claim requesting 1,000 tokens
             const claimAmount = ethers.parseEther("1000");
+            const breachTime = (await ethers.provider.getBlock("latest")).timestamp;
 
             // Expect the smart contract to emit a ClaimFiled event
-            await expect(claimsProcessor.connect(company).fileClaim(Date.now(), "Ransomware", claimAmount))
+            await expect(claimsProcessor.connect(company).fileClaim(breachTime, "Ransomware", claimAmount))
                 .to.emit(claimsProcessor, "ClaimFiled")
                 .withArgs(0, company.address, claimAmount);
 

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { ethers } from 'ethers';
+import { ADMIN_ADDRESS } from './config';
 
 // Components
 import LoginAuth from './components/LoginAuth';
@@ -25,16 +26,37 @@ import ClientActivityFeed from './pages/client/ActivityFeed';
 export default function App() {
   const [account, setAccount] = useState("");
   const [role, setRole] = useState("");
-  const [provider, setProvider] = useState(null);
   const [currentPage, setCurrentPage] = useState("dashboard");
+  const provider = useMemo(
+    () => (window.ethereum ? new ethers.BrowserProvider(window.ethereum) : null),
+    []
+  );
 
   useEffect(() => {
-    if (window.ethereum) {
-      const prov = new ethers.BrowserProvider(window.ethereum);
-      setProvider(prov);
-      window.ethereum.on('accountsChanged', () => window.location.reload());
-      window.ethereum.on('chainChanged', () => window.location.reload());
-    }
+    if (!window.ethereum) return undefined;
+
+    const onAccountsChanged = (accounts) => {
+      if (!accounts || accounts.length === 0) {
+        setAccount("");
+        setRole("");
+        return;
+      }
+      const nextAccount = accounts[0];
+      setAccount(nextAccount);
+      setRole(nextAccount.toLowerCase() === ADMIN_ADDRESS.toLowerCase() ? "Admin" : "Client");
+    };
+
+    const onChainChanged = () => {
+      setCurrentPage("dashboard");
+    };
+
+    window.ethereum.on('accountsChanged', onAccountsChanged);
+    window.ethereum.on('chainChanged', onChainChanged);
+
+    return () => {
+      window.ethereum.removeListener('accountsChanged', onAccountsChanged);
+      window.ethereum.removeListener('chainChanged', onChainChanged);
+    };
   }, []);
 
   const handleLogin = (acc, r) => {

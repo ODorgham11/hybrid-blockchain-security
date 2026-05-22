@@ -356,6 +356,11 @@ npx hardhat run scripts/deploy.js --network sepolia
 - `docs/index.md` — generated Solidity API docs
 - `docs/Gas_Forensics_Report.md` — gas analysis notes
 - `docs/UI_Test_Scenarios.md` — UI test scenarios
+- `docs/A_TO_Z_SCOPE.md` — scope definition, environments, and success metrics
+- `docs/BASELINE_HEALTH_CHECK.md` — baseline quality checks and status
+- `docs/SECURITY_HARDENING.md` — implemented hardening controls
+- `docs/RELEASE_CHECKLIST.md` — release, rollback, and monitoring checklist
+- `CHANGELOG.md` — release-oriented change tracking
 
 ---
 
