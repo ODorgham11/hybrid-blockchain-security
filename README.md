@@ -3,6 +3,8 @@
 Aegis OS is a full-stack prototype that combines AI-assisted security operations with blockchain-enforced cyber insurance logic.  
 It links **AI decisioning**, **cryptographic notarization**, and **smart-contract claims processing** into one verifiable workflow.
 
+The implementation baseline is defined in `Master System Specifications.md`; a repo-level mapping is available in `docs/SPEC_TRACEABILITY.md`.
+
 ---
 
 ## Project Goals
@@ -354,6 +356,7 @@ npx hardhat run scripts/deploy.js --network sepolia
 ## Additional Documentation
 
 - `docs/index.md` — generated Solidity API docs
+- `docs/SPEC_TRACEABILITY.md` — mapping from master project specs to repository implementation
 - `docs/Gas_Forensics_Report.md` — gas analysis notes
 - `docs/UI_Test_Scenarios.md` — UI test scenarios
 - `docs/A_TO_Z_SCOPE.md` — scope definition, environments, and success metrics
