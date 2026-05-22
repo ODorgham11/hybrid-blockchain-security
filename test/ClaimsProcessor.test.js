@@ -150,7 +150,7 @@ describe("ClaimsProcessor Integration Tests", function () {
             it("Should revert on invalid claim inputs", async function () {
                 const nowTs = (await ethers.provider.getBlock("latest")).timestamp;
                 await expect(
-                    claimsProcessor.connect(company).fileClaim(nowTs + 1, "Ransomware", ethers.parseEther("1"))
+                    claimsProcessor.connect(company).fileClaim(nowTs + 60 * 60, "Ransomware", ethers.parseEther("1"))
                 ).to.be.revertedWith("Breach timestamp cannot be in the future");
 
                 await expect(
