@@ -107,6 +107,10 @@ class Notarizer:
             batch_id = blockchain.record_batch_root(merkle_root)
             self.last_committed_batch_timestamp = int(time.time())
         except Exception:
+            logging.exception(
+                "Failed to record batch root on-chain for merkle_root=%s",
+                merkle_root,
+            )
             batch_id = -1
 
         timestamp = int(time.time())
