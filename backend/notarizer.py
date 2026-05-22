@@ -4,9 +4,8 @@ import time
 import asyncio
 import hashlib
 import logging
-from datetime import datetime
 from pathlib import Path
-import hasher
+from typing import Optional
 import blockchain
 import database
 
@@ -15,9 +14,9 @@ import database
 sequence_lock = asyncio.Lock()
 
 class Notarizer:
-    def __init__(self, queue: asyncio.Queue, audit_log_dir: str = "backend/audit_log"):
+    def __init__(self, queue: asyncio.Queue, audit_log_dir: Optional[str] = None):
         self.queue = queue
-        self.audit_log_dir = Path(audit_log_dir)
+        self.audit_log_dir = Path(audit_log_dir) if audit_log_dir else (Path(__file__).resolve().parent / "audit_log")
         self.audit_log_dir.mkdir(parents=True, exist_ok=True)
         self._task: asyncio.Task | None = None
 
@@ -107,7 +106,11 @@ class Notarizer:
         try:
             batch_id = blockchain.record_batch_root(merkle_root)
             self.last_committed_batch_timestamp = int(time.time())
-        except Exception as e:
+        except Exception:
+            logging.exception(
+                "Failed to record batch root on-chain for merkle_root=%s",
+                merkle_root,
+            )
             batch_id = -1
 
         timestamp = int(time.time())

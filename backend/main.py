@@ -2,9 +2,12 @@ import sys
 import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI, HTTPException
+import logging
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
 # Ensure backend dir is always on path regardless of CWD
@@ -21,6 +24,8 @@ from agents.security_agent import SecurityAgent
 from agents.anomaly_detector import AnomalyDetector
 from agents.fraud_analyzer import FraudAnalyzer
 from notarizer import Notarizer
+
+logger = logging.getLogger("api")
 
 # Constraint: uvicorn must run with --workers 1
 # This ensures asyncio.Lock works correctly for the sequential ID system.
@@ -62,16 +67,32 @@ app.add_middleware(
 
 # --- Request Models ---
 class AlertRequest(BaseModel):
-    alert: str
-    context: str
+    alert: str = Field(min_length=1, max_length=8000)
+    context: str = Field(default="", max_length=16000)
 
 class LogsRequest(BaseModel):
-    daily_logs: str
+    daily_logs: str = Field(min_length=1, max_length=200000)
 
 class ClaimRequest(BaseModel):
-    claim_id: int
-    claim_data: str
-    historical_posture: str
+    claim_id: int = Field(ge=0, le=10_000_000)
+    claim_data: str = Field(min_length=1, max_length=20000)
+    historical_posture: str = Field(default="", max_length=20000)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    _ = request
+    return JSONResponse(
+        status_code=422,
+        content={"success": False, "error": "Invalid request payload", "detail": exc.errors()},
+    )
+
+
+@app.exception_handler(Exception)
+async def generic_exception_handler(request: Request, exc: Exception):
+    _ = request
+    logger.exception("Unhandled API error", exc_info=exc)
+    return JSONResponse(status_code=500, content={"success": False, "error": "Internal server error"})
 
 # --- API Endpoints ---
 
@@ -102,6 +123,8 @@ async def get_sequence_status():
 
 @app.get("/api/verify-event/{event_hash}")
 async def verify_event(event_hash: str):
+    if not event_hash.startswith("0x") or len(event_hash) != 66:
+        raise HTTPException(status_code=400, detail="Invalid event hash format")
     proof_data = notarizer.get_event_proof(event_hash)
     if not proof_data:
         raise HTTPException(status_code=404, detail="Event hash not found.")
@@ -134,12 +157,12 @@ if __name__ == "__main__":
 # ── New Database Read Endpoints ─────────────────────────────────────────
 
 @app.get("/api/activity-feed")
-def get_activity_feed(limit: int = 100):
+def get_activity_feed(limit: int = Query(default=100, ge=1, le=500)):
     """All system actions merged with AI context, newest first."""
     return database.get_activity_feed(limit=limit)
 
 @app.get("/api/ai-decisions")
-def get_ai_decisions(limit: int = 50):
+def get_ai_decisions(limit: int = Query(default=50, ge=1, le=500)):
     """Recent AI decisions with full reasoning text."""
     return database.get_ai_decisions(limit=limit)
 
@@ -152,7 +175,7 @@ def get_claim_analysis(claim_id: int):
     return result
 
 @app.get("/api/alerts")
-def get_recent_alerts(limit: int = 20):
+def get_recent_alerts(limit: int = Query(default=20, ge=1, le=500)):
     """Recent raw security alerts."""
     return database.get_recent_alerts(limit=limit)
 

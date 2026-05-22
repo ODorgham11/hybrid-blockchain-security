@@ -74,8 +74,9 @@ CREATE TABLE IF NOT EXISTS daily_summaries (
 # ── Connection ───────────────────────────────────────────────────────────
 
 def _get_conn():
-    conn = sqlite3.connect(str(DB_PATH))
+    conn = sqlite3.connect(str(DB_PATH), timeout=10, isolation_level=None)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 

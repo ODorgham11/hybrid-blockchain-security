@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useRef, useState } from 'react';
 import { analyzeSecurityAlert, processClaim, analyzeDailyLogs } from '../../api/backend';
 import { Skull, ShieldAlert, FileWarning, Search, Activity, Cpu } from 'lucide-react';
 
@@ -65,6 +65,7 @@ const ThreatSimulator = () => {
   const [customContext, setCustomContext] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const nextClaimIdRef = useRef(1);
 
   const handleLaunch = async (scenario) => {
     setLoading(true);
@@ -74,7 +75,9 @@ const ThreatSimulator = () => {
       if (activeTab === 'security' || activeTab === 'smart_contract') {
         res = await analyzeSecurityAlert(scenario.payload || customPayload, scenario.context || customContext);
       } else if (activeTab === 'fraud') {
-        res = await processClaim(Math.floor(Math.random() * 1000), scenario.payload || customPayload, scenario.context || customContext);
+        const claimId = nextClaimIdRef.current;
+        nextClaimIdRef.current += 1;
+        res = await processClaim(claimId, scenario.payload || customPayload, scenario.context || customContext);
       }
       setResult(res);
     } catch (err) {

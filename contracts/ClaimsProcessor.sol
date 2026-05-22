@@ -58,10 +58,12 @@ contract ClaimsProcessor is ReentrancyGuard {
 
     /// @notice The designated off-chain Oracle or AI Backend allowed to submit fraud scores.
     address public backendSystem; 
+    uint8 public constant MAX_FRAUD_SCORE = 100;
 
     event ClaimFiled(uint256 indexed claimId, address indexed company, uint256 amount);
     event ClaimProcessed(uint256 indexed claimId, Verdict verdict, uint256 payoutAmount);
     event FraudScoreRecorded(uint256 indexed claimId, uint8 fraudScore);
+    event BackendSystemUpdated(address indexed previousBackend, address indexed newBackend);
 
     /// @notice Restricts access to the authorized AI backend system.
     modifier onlyBackend() {
@@ -99,6 +101,9 @@ contract ClaimsProcessor is ReentrancyGuard {
         uint256 _claimedAmount
     ) external nonReentrant returns (uint256 claimId) {
         require(policyEngine.isPolicyActive(msg.sender), "No active policy");
+        require(_claimedAmount > 0, "Claimed amount must be > 0");
+        require(bytes(_attackType).length > 0, "Attack type is required");
+        require(_breachTimestamp <= block.timestamp, "Breach timestamp cannot be in the future");
 
         claimId = claimCount++;
         claims[claimId] = Claim({
@@ -125,6 +130,8 @@ contract ClaimsProcessor is ReentrancyGuard {
     function recordFraudScore(uint256 _claimId, uint8 _fraudScore, bytes32 _reportHash) external onlyBackend {
         require(_claimId < claimCount, "Claim does not exist");
         require(claims[_claimId].verdict == Verdict.PENDING, "Claim already processed");
+        require(_fraudScore <= MAX_FRAUD_SCORE, "Fraud score must be 0-100");
+        require(_reportHash != bytes32(0), "Fraud report hash required");
 
         claims[_claimId].fraudScore = _fraudScore;
         claims[_claimId].fraudReportHash = _reportHash;
@@ -194,5 +201,15 @@ contract ClaimsProcessor is ReentrancyGuard {
     function getClaim(uint256 _claimId) external view returns (Claim memory) {
         require(_claimId < claimCount, "Claim does not exist");
         return claims[_claimId];
+    }
+
+    /// @notice Rotates the authorized backend wallet used for fraud scoring and processing.
+    /// @param _newBackend Address of the replacement backend system.
+    function updateBackendSystem(address _newBackend) external {
+        require(msg.sender == backendSystem, "Only backend can update backend system");
+        require(_newBackend != address(0), "Backend cannot be zero");
+        address previous = backendSystem;
+        backendSystem = _newBackend;
+        emit BackendSystemUpdated(previous, _newBackend);
     }
 }

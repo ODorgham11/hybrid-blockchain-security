@@ -4,10 +4,10 @@ const { ethers } = hardhat;
 
 describe("ClaimsProcessor Integration Tests", function () {
     let claimsProcessor, postureRegistry, policyEngine, cyberToken, auditRegistry;
-    let owner, company, insurer;
+    let owner, company, insurer, newBackend;
 
     beforeEach(async function () {
-        [owner, company, insurer] = await ethers.getSigners();
+        [owner, company, insurer, newBackend] = await ethers.getSigners();
 
         // Deploy all contracts
         const PolicyEngine = await ethers.getContractFactory("PolicyEngine");
@@ -144,6 +144,53 @@ describe("ClaimsProcessor Integration Tests", function () {
 
             // 3. Assert: Transaction reverts with ReentrancyGuard custom error (OZ v5)
             await expect(attacker.attack(0)).to.be.revertedWithCustomError(targetClaimsProcessor, "ReentrancyGuardReentrantCall");
+        });
+
+        describe("Test 5: Input Invariants", function () {
+            it("Should revert on invalid claim inputs", async function () {
+                const nowTs = (await ethers.provider.getBlock("latest")).timestamp;
+                await expect(
+                    claimsProcessor.connect(company).fileClaim(nowTs + 60 * 60, "Ransomware", ethers.parseEther("1"))
+                ).to.be.revertedWith("Breach timestamp cannot be in the future");
+
+                await expect(
+                    claimsProcessor.connect(company).fileClaim(nowTs, "", ethers.parseEther("1"))
+                ).to.be.revertedWith("Attack type is required");
+
+                await expect(
+                    claimsProcessor.connect(company).fileClaim(nowTs, "Ransomware", 0)
+                ).to.be.revertedWith("Claimed amount must be > 0");
+            });
+
+            it("Should reject empty report hash", async function () {
+                await postureRegistry.connect(company).recordSnapshot(ethers.encodeBytes32String("hash"), 100);
+                const breachTime = (await ethers.provider.getBlock("latest")).timestamp;
+                await claimsProcessor.connect(company).fileClaim(breachTime, "Ransomware", ethers.parseEther("1000"));
+
+                await expect(
+                    claimsProcessor.recordFraudScore(0, 20, ethers.ZeroHash)
+                ).to.be.revertedWith("Fraud report hash required");
+            });
+        });
+
+        describe("Test 6: Backend Rotation", function () {
+            it("Should rotate backend authority safely", async function () {
+                await expect(claimsProcessor.updateBackendSystem(newBackend.address))
+                    .to.emit(claimsProcessor, "BackendSystemUpdated")
+                    .withArgs(owner.address, newBackend.address);
+
+                await postureRegistry.connect(company).recordSnapshot(ethers.encodeBytes32String("hash"), 100);
+                const breachTime = (await ethers.provider.getBlock("latest")).timestamp;
+                await claimsProcessor.connect(company).fileClaim(breachTime, "Ransomware", ethers.parseEther("1000"));
+
+                await expect(
+                    claimsProcessor.recordFraudScore(0, 20, ethers.encodeBytes32String("r"))
+                ).to.be.revertedWith("Only backend can record AI scores");
+
+                await expect(
+                    claimsProcessor.connect(newBackend).recordFraudScore(0, 20, ethers.encodeBytes32String("r"))
+                ).to.emit(claimsProcessor, "FraudScoreRecorded");
+            });
         });
     });
 });
