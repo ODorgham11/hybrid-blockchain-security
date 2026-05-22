@@ -205,7 +205,8 @@ contract ClaimsProcessor is ReentrancyGuard {
 
     /// @notice Rotates the authorized backend wallet used for fraud scoring and processing.
     /// @param _newBackend Address of the replacement backend system.
-    function updateBackendSystem(address _newBackend) external onlyBackend {
+    function updateBackendSystem(address _newBackend) external {
+        require(msg.sender == backendSystem, "Only backend can update backend system");
         require(_newBackend != address(0), "Backend cannot be zero");
         address previous = backendSystem;
         backendSystem = _newBackend;
