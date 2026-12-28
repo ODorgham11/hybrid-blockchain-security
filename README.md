@@ -199,7 +199,7 @@ Configured/used by runtime and scripts:
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22+
 - Python 3.10+
 - MetaMask (for browser wallet interaction)
 
