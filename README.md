@@ -107,7 +107,7 @@ The implementation baseline is defined in `Master System Specifications.md`; a r
 │   └── src/pages/                 # Admin and client feature pages
 ├── docs/
 │   ├── index.md                   # Generated Solidity API documentation
-│   ├── Gas_Forensics_Report.md
+│   ├── Gas_Forensics_Report.pdf
 │   └── UI_Test_Scenarios.md
 ├── test/                          # Hardhat test suites
 ├── hardhat.config.js
@@ -357,7 +357,8 @@ npx hardhat run scripts/deploy.js --network sepolia
 
 - `docs/index.md` — generated Solidity API docs
 - `docs/SPEC_TRACEABILITY.md` — mapping from master project specs to repository implementation
-- `docs/Gas_Forensics_Report.md` — gas analysis notes
+- `docs/Gas_Forensics_Report.pdf` — gas analysis notes
+- `docs/Threat_Model.pdf` — threat model
 - `docs/UI_Test_Scenarios.md` — UI test scenarios
 - `docs/A_TO_Z_SCOPE.md` — scope definition, environments, and success metrics
 - `docs/BASELINE_HEALTH_CHECK.md` — baseline quality checks and status
